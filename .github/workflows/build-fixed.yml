@@ -1,0 +1,36 @@
+name: build-fixed
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch routine library
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/henrypp/routine.git "$env:GITHUB_WORKSPACE\..\routine"
+          Get-ChildItem "$env:GITHUB_WORKSPACE\..\routine\src" | Select-Object Name
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build x64
+        shell: pwsh
+        run: |
+          msbuild chrlauncher.sln /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: List output
+        shell: pwsh
+        run: Get-ChildItem -Recurse bin | Select-Object FullName,Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrlauncher-x64
+          path: bin
